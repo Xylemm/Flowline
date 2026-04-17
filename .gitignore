@@ -1,0 +1,24 @@
+# Local tooling
+.codex
+.env
+.env.*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Common dependency and build outputs
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.turbo/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
