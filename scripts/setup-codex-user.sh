@@ -9,12 +9,14 @@ fi
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+REPO_NAME="$(basename "${REPO_ROOT}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-')"
 
 TARGET_USER="${TARGET_USER:-codex}"
 TARGET_GROUP="${TARGET_GROUP:-${TARGET_USER}}"
 TARGET_HOME="${TARGET_HOME:-/home/${TARGET_USER}}"
 SOURCE_USER="${SUDO_USER:-${SOURCE_USER:-franc}}"
 SOURCE_HOME="$(getent passwd "${SOURCE_USER}" | cut -d: -f6)"
+SHARED_GROUP="${SHARED_GROUP:-codex-${REPO_NAME}}"
 
 if [[ -z "${SOURCE_HOME}" || ! -d "${SOURCE_HOME}" ]]; then
   echo "Could not resolve the source home for ${SOURCE_USER}." >&2
@@ -24,6 +26,13 @@ fi
 if ! id -u "${TARGET_USER}" >/dev/null 2>&1; then
   useradd -m -s /bin/bash "${TARGET_USER}"
 fi
+
+if ! getent group "${SHARED_GROUP}" >/dev/null 2>&1; then
+  groupadd "${SHARED_GROUP}"
+fi
+
+usermod -a -G "${SHARED_GROUP}" "${SOURCE_USER}"
+usermod -a -G "${SHARED_GROUP}" "${TARGET_USER}"
 
 chmod 700 "${TARGET_HOME}"
 
@@ -54,6 +63,20 @@ prefix=${TARGET_HOME}/.local
 EOF
 chown "${TARGET_USER}:${TARGET_GROUP}" "${TARGET_HOME}/.npmrc"
 chmod 600 "${TARGET_HOME}/.npmrc"
+
+if [[ "${REPO_ROOT}" == "${SOURCE_HOME}"* ]]; then
+  parent_dir="$(dirname "${REPO_ROOT}")"
+  while [[ "${parent_dir}" == "${SOURCE_HOME}"* ]]; do
+    chgrp "${SHARED_GROUP}" "${parent_dir}"
+    chmod 710 "${parent_dir}"
+    [[ "${parent_dir}" == "${SOURCE_HOME}" ]] && break
+    parent_dir="$(dirname "${parent_dir}")"
+  done
+
+  chgrp -R "${SHARED_GROUP}" "${REPO_ROOT}"
+  chmod -R g+rwX "${REPO_ROOT}"
+  find "${REPO_ROOT}" -type d -exec chmod g+s {} +
+fi
 
 # Copy the minimum Codex login/config state so the dedicated user can launch
 # the CLI without redoing the full login flow.

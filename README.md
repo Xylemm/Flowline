@@ -34,6 +34,10 @@ That setup step also copies the current Codex login/config into the dedicated
 user and installs a narrow `sudo` rule so `bash ./scripts/codex-yolo-wsl.sh`
 can switch to the `codex` account without prompting every time.
 
+If you keep a Linux-side clone like `~/Flowline`, run the setup script from
+that clone too. The setup script grants the dedicated `codex` user access to
+that specific working tree.
+
 Launch Codex in repo-only mode:
 
 ```bash
